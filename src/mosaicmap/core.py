@@ -12,14 +12,23 @@ class MosaicMap:
     
     def __init__(self):
         self.supported_modes = ['crop', 'stretch']
-        self.bundled_font = Path(__file__).parent.parent.parent / "resources" / "DejaVuSans.ttf"
+        # Wheels install the font inside the package. Keep the repository path
+        # as a fallback so source checkouts remain convenient to run.
+        package_font = Path(__file__).parent / "resources" / "DejaVuSans.ttf"
+        source_font = Path(__file__).parent.parent.parent / "resources" / "DejaVuSans.ttf"
+        self.bundled_font = package_font if package_font.is_file() else source_font
 
 
     def _get_font(self, font_size: int = 12) -> ImageFont.ImageFont:
+        try:
+            return ImageFont.truetype(str(self.bundled_font), font_size)
+        except OSError:
+            print("Bundled font not available. Using Pillow's default font.")
+            # Pillow 10.1+ supports sizing its built-in font. Older Pillow
+            # versions only provide the fixed-size bitmap default.
             try:
-                return ImageFont.truetype(str(self.bundled_font), font_size)
-            except Exception:
-                print("Bundled font not available. Using default font.")
+                return ImageFont.load_default(size=font_size)
+            except TypeError:
                 return ImageFont.load_default()
             
     def _validate_inputs(self, data: Dict) -> None:
@@ -131,11 +140,7 @@ class MosaicMap:
         if show_labels:
             label_overlay = Image.new('RGBA', (width, height), (0, 0, 0, 0))
             overlay_draw = ImageDraw.Draw(label_overlay)
-            # Try to load a system font, fall back to default if not found
-            try:
-                 font = self._get_font(font_size)
-            except OSError:
-                font = ImageFont.load_default()  # Use default font without size adjustment
+            font = self._get_font(font_size)
         
         # Process each rectangle
         for rect, img_path, label in zip(rects, data['image_paths'], data['labels']):

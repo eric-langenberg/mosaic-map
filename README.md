@@ -18,7 +18,7 @@ pip install mosaicmap
 ## Example Ouptut
 This example shows cities sized by time spent:
 
-![Example Output](resources/example_output.jpg)
+![Example Output](https://raw.githubusercontent.com/eric-langenberg/mosaic-map/refs/heads/main/resources/example_output.jpg)
 
 ## Usage
 
